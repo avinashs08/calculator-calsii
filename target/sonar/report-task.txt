@@ -1,0 +1,6 @@
+projectKey=Simple-Calculator
+serverUrl=http://localhost:9000
+serverVersion=26.12.0.136340
+dashboardUrl=http://localhost:9000/dashboard?id=Simple-Calculator
+ceTaskId=c90ebea7-d94d-44d7-843a-e50f8095a6d2
+ceTaskUrl=http://localhost:9000/api/ce/task?id=c90ebea7-d94d-44d7-843a-e50f8095a6d2
