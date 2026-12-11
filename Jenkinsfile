@@ -1,66 +1,54 @@
-<project xmlns="http://maven.apache.org/POM/4.0.0"
-         xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
-         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0
-         https://maven.apache.org/xsd/maven-4.0.0.xsd">
+pipeline {
+    agent any
 
-    <modelVersion>4.0.0</modelVersion>
+    tools {
+        jdk 'JDK 25'
+        maven 'Maven-3.10'
+    }
 
-    <groupId>com.calculator</groupId>
-    <artifactId>calculator-calsi</artifactId>
-    <version>1.0-SNAPSHOT</version>
-    <packaging>jar</packaging>
+    stages {
+        stage('SCM Synchronization') {
+            steps {
+                echo 'Fetching source code from GitHub'
+                checkout scm
+            }
+        }
 
-    <properties>
-        <maven.compiler.source>17</maven.compiler.source>
-        <maven.compiler.target>17</maven.compiler.target>
-        <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
+        stage('Static Verification') {
+            steps {
+                echo 'Validating Maven project'
+                bat 'mvn validate'
+            }
+        }
 
-        <!-- SonarQube Configuration -->
-        <sonar.projectKey>Simple-Calculator</sonar.projectKey>
-        <sonar.projectName>Simple Calculator</sonar.projectName>
-        <sonar.host.url>http://localhost:9000</sonar.host.url>
-    </properties>
+        stage('Compilation & Automated Testing') {
+            steps {
+                echo 'Compiling and executing JUnit tests'
+                bat 'mvn clean package'
+            }
+            post {
+                always {
+                    junit '**/target/surefire-reports/*.xml'
+                }
+            }
+        }
 
-    <dependencies>
-        <!-- JUnit 4 dependency for testing -->
-        <dependency>
-            <groupId>junit</groupId>
-            <artifactId>junit</artifactId>
-            <version>4.13.2</version>
-            <scope>test</scope>
-        </dependency>
-    </dependencies>
+        stage('SonarQube Analysis') {
+            steps {
+                echo 'Starting SonarQube analysis'
+                withSonarQubeEnv('SonarQube-Local') {
+                    bat 'mvn sonar:sonar'
+                }
+            }
+        }
+    }
 
-    <build>
-        <plugins>
-            <!-- Maven Compiler Plugin -->
-            <plugin>
-                <groupId>org.apache.maven.plugins</groupId>
-                <artifactId>maven-compiler-plugin</artifactId>
-                <version>3.13.0</version>
-            </plugin>
-
-            <!-- Maven Surefire Plugin -->
-            <plugin>
-                <groupId>org.apache.maven.plugins</groupId>
-                <artifactId>maven-surefire-plugin</artifactId>
-                <version>3.2.5</version>
-            </plugin>
-
-            <!-- Maven JAR Plugin -->
-            <plugin>
-                <groupId>org.apache.maven.plugins</groupId>
-                <artifactId>maven-jar-plugin</artifactId>
-                <version>3.4.2</version>
-            </plugin>
-
-            <!-- SonarQube Maven Plugin -->
-            <plugin>
-                <groupId>org.sonarsource.scanner.maven</groupId>
-                <artifactId>sonar-maven-plugin</artifactId>
-                <version>5.8.0.7211</version>
-            </plugin>
-        </plugins>
-    </build>
-
-</project>
+    post {
+        success {
+            echo 'Build and SonarQube analysis completed!'
+        }
+        failure {
+            echo 'Pipeline failed. Check Console Output.'
+        }
+    }
+}
